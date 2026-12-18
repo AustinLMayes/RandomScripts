@@ -4,9 +4,10 @@ require 'open3'
 
 DELETE = ARGV.include?("--delete")
 REVIEW_PLAYLIST = "Duplicates"
+REPORT = File.expand_path("~/Desktop/music-duplicates.md")
 DURATION_SLOP = 0.5
 UNPLAYABLE = ["prerelease", "no longer available"]
-FEATURE = /\s*[(\[](feat|ft|with)\.? [^)\]]*[)\]]/i
+TITLE_TAG = /\s*[(\[]((feat|ft|with)\.? [^)\]]*|live)[)\]]/i
 EDITION = /\s*[(\[][^)\]]*[)\]]|\s+-\s+(single|ep)$/i
 
 DUMP_LIBRARY = <<~JS
@@ -61,7 +62,7 @@ def jxa(script, *args)
 end
 
 def normalize(str)
-  str.to_s.gsub(FEATURE, "").downcase.gsub(/[^a-z0-9]+/, " ").strip
+  str.to_s.gsub(TITLE_TAG, "").downcase.gsub(/[^a-z0-9]+/, " ").strip
 end
 
 def lead_artist(track)
@@ -114,17 +115,42 @@ def delete_pairs(pairs)
   end
 end
 
+def report_section(drop, keep)
+  return "Single/EP already on a bigger release" if release_rank(drop) < 2
+  return "Same album twice" if drop["album"] == keep["album"]
+  "Standard edition, deluxe kept"
+end
+
+def report_cell(str)
+  str.to_s.gsub("|", "\\|")
+end
+
+def length(track)
+  "%d:%05.2f" % track["duration"].divmod(60)
+end
+
+def write_report(pairs)
+  lines = ["# Music duplicates", "", "#{pairs.size} copies to remove. Each row: the copy that goes, and the album whose copy stays.", ""]
+  pairs.group_by { |drop, keep| report_section(drop, keep) }.each do |section, rows|
+    lines += ["## #{section} (#{rows.size})", "", "| Artist | Song | Removed from | Kept on | Length (removed / kept) |", "|---|---|---|---|---|"]
+    rows.sort_by { |drop, _| [drop["artist"].to_s.downcase, drop["name"].to_s.downcase] }.each do |drop, keep|
+      lines << "| #{report_cell(drop["artist"])} | #{report_cell(drop["name"])} | #{report_cell(drop["album"])} | #{report_cell(keep["album"])} | #{length(drop)} / #{length(keep)} |"
+    end
+    lines << ""
+  end
+  File.write(REPORT, lines.join("\n"))
+end
+
 if __FILE__ == $0
   pairs = duplicates(jxa(DUMP_LIBRARY))
-  pairs.sort_by { |drop, _| [drop["artist"].to_s, drop["name"].to_s] }.each do |drop, keep|
-    info "#{drop["artist"]} - #{drop["name"]}: #{drop["album"]} -> #{keep["album"]}"
-  end
   info "#{pairs.size} duplicates"
   exit if pairs.empty?
 
   if DELETE
     info "Deleted #{jxa(DELETE_DUPLICATES, delete_pairs(pairs).to_json)} tracks"
   else
+    write_report(pairs)
+    info "Wrote #{REPORT}"
     info "Added #{jxa(FILL_REVIEW_PLAYLIST, REVIEW_PLAYLIST, *pairs.map { |drop, _| drop["persistentID"] })} tracks to \"#{REVIEW_PLAYLIST}\", rerun with --delete to remove them"
   end
 end
