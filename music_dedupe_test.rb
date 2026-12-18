@@ -20,6 +20,10 @@ check "unrelated albums both kept", [],
       track("a", "Record", 10), track("b", "Greatest Hits", 30)
 check "different recording kept", [],
       track("s", "Song - Single", 1), track("a", "Live Record", 12, duration: 260)
+check "different edit kept", [],
+      track("s", "Song - Single", 1, duration: 200), track("a", "Record", 12, duration: 201)
+check "lengths chained past slop kept", [["b", "c"]],
+      track("a", "Song - Single", 1, duration: 199.2), track("b", "Song - EP", 5, duration: 199.6), track("c", "Record", 12, duration: 200)
 check "single kept until album releases", [],
       track("s", "Song - Single", 1), track("a", "Record", 12, status: "prerelease")
 puts "ok"

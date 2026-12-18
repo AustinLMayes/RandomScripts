@@ -4,7 +4,7 @@ require 'open3'
 
 DELETE = ARGV.include?("--delete")
 REVIEW_PLAYLIST = "Duplicates"
-DURATION_SLOP = 2
+DURATION_SLOP = 0.5
 UNPLAYABLE = ["prerelease", "no longer available"]
 FEATURE = /\s*[(\[](feat|ft|with)\.? [^)\]]*[)\]]/i
 EDITION = /\s*[(\[][^)\]]*[)\]]|\s+-\s+(single|ep)$/i
@@ -86,6 +86,7 @@ def keeper(cluster)
 end
 
 def redundant?(track, keep)
+  return false if (track["duration"] - keep["duration"]).abs > DURATION_SLOP
   release_rank(track) < 2 || album_family(track) == album_family(keep)
 end
 
