@@ -19,14 +19,16 @@ DUMP_LIBRARY = <<~JS
 JS
 
 DUMP_PLAYLISTS = <<~JS
-  const playlists = Application('Music').userPlaylists;
-  const ids = playlists.persistentID(), smart = playlists.smart(), kinds = playlists.specialKind();
-  const out = {};
-  ids.forEach((id, i) => {
-    if (smart[i] || kinds[i] !== 'none') return;
-    try { out[id] = playlists[i].tracks.persistentID(); } catch (e) {}
-  });
-  JSON.stringify(out);
+  function run([skip]) {
+    const playlists = Application('Music').userPlaylists;
+    const ids = playlists.persistentID(), names = playlists.name(), smart = playlists.smart(), kinds = playlists.specialKind();
+    const out = {};
+    ids.forEach((id, i) => {
+      if (smart[i] || kinds[i] !== 'none' || names[i] === skip) return;
+      try { out[id] = playlists[i].tracks.persistentID(); } catch (e) {}
+    });
+    return JSON.stringify(out);
+  }
 JS
 
 FILL_REVIEW_PLAYLIST = <<~JS
@@ -109,7 +111,7 @@ def duplicates(tracks)
 end
 
 def delete_pairs(pairs)
-  playlists = jxa(DUMP_PLAYLISTS)
+  playlists = jxa(DUMP_PLAYLISTS, REVIEW_PLAYLIST)
   pairs.map do |drop, keep|
     missing = playlists.select { |_, ids| ids.include?(drop["persistentID"]) && !ids.include?(keep["persistentID"]) }.keys
     {drop: drop["persistentID"], keep: keep["persistentID"], playlists: missing, plays: drop["playedCount"]}
