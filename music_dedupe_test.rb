@@ -26,6 +26,8 @@ check "lengths chained past slop kept", [["b", "c"]],
       track("a", "Song - Single", 1, duration: 199.2), track("b", "Song - EP", 5, duration: 199.6), track("c", "Record", 12, duration: 200)
 check "live tag ignored", [["s", "a"]],
       track("s", "Song - Single", 1), track("a", "Record (Live)", 12, name: "Song (Live)")
+check "ignored artist skipped", [],
+      track("s", "Song - Single", 1).merge("artist" => "Goodlettsville Pentecostal Church"), track("a", "Record", 12).merge("artist" => "Goodlettsville Pentecostal Church")
 check "single kept until album releases", [],
       track("s", "Song - Single", 1), track("a", "Record", 12, status: "prerelease")
 puts "ok"

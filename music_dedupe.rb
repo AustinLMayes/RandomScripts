@@ -7,6 +7,7 @@ REVIEW_PLAYLIST = "Duplicates"
 REPORT = File.expand_path("~/Desktop/music-duplicates.md")
 DURATION_SLOP = 0.5
 UNPLAYABLE = ["prerelease", "no longer available"]
+IGNORED_ARTISTS = /goodlettsville/i
 TITLE_TAG = /\s*[(\[]((feat|ft|with)\.? [^)\]]*|live)[)\]]/i
 EDITION = /\s*[(\[][^)\]]*[)\]]|\s+-\s+(single|ep)$/i
 
@@ -98,7 +99,7 @@ def same_recordings(tracks)
 end
 
 def duplicates(tracks)
-  tracks.group_by { |t| [lead_artist(t), normalize(t["name"])] }.values.flat_map do |group|
+  tracks.reject { |t| t["artist"].to_s.match?(IGNORED_ARTISTS) }.group_by { |t| [lead_artist(t), normalize(t["name"])] }.values.flat_map do |group|
     same_recordings(group).flat_map do |cluster|
       keep = keeper(cluster)
       next [] if keep.nil?
